@@ -1,5 +1,5 @@
-require("dotenv").config();
-const mysql = require("mysql2/promise");
+import "dotenv/config";
+import mysql from "mysql2/promise";
 
 const pool = mysql.createPool({
   host: process.env.DB_HOST || "localhost",
@@ -13,16 +13,15 @@ const pool = mysql.createPool({
   charset: "utf8mb4_unicode_ci",
 });
 
-// Funzione di test: verifica che la connessione funzioni
-async function testConnection() {
+export async function testConnection() {
   try {
     const conn = await pool.getConnection();
     await conn.ping();
     conn.release();
-    console.log("Database Connesso correttamente");
+    console.log("Database connesso correttamente");
   } catch (err) {
-    console.error("Errore Mysql", err.message);
+    console.error("Errore database:", err.message);
   }
 }
 
-module.exports = { pool, testConnection };
+export { pool };
