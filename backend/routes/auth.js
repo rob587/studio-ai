@@ -5,7 +5,7 @@ import { pool } from "../db.js";
 
 const router = express.Router();
 
-function signTokern(user) {
+function signToken(user) {
   return jwt.sign({ id: user.id, email: user.email }, process.env.JWT_SECRET, {
     expiresIn: process.env.JWT_EXPIRES_IN || "7d",
   });
@@ -50,3 +50,36 @@ router.post("/register", async (req, res) => {
     res.status(500).json({ error: "Errore del server" });
   }
 });
+
+router.post("/login", async (req, res) => {
+  const { email, password } = req.body;
+
+  if (!email || !password) {
+    return res
+      .status(400)
+      .json({ error: "Email e password sono obbligatorie" });
+  }
+
+  try {
+    const [rows] = await pool.query("SELECT * FROM users WHERE email = ?", [
+      email,
+    ]);
+    if (rows.length === 0) {
+      return res.status(401).json({ error: "Credenziali non valide" });
+    }
+
+    const user = rows[0];
+    const ok = await bcrypt.compare(password, user.password_hash);
+    if (!ok) {
+      return res.status(401).json({ error: "Credenziali non valide" });
+    }
+
+    const token = signToken({ id: user.id, email: user.email });
+    res.json({ token, user: { id: user.id, email: user.email } });
+  } catch (err) {
+    console.error("Login error:", err);
+    res.status(500).json({ error: "Errore del server" });
+  }
+});
+
+export default router;
